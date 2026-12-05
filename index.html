@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Spesa Famiglia">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-512.png">
+
+  <title>Spesa Famiglia</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #f4f4f5;
+      color: #18181b;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      max-width: 500px;
+      margin: 0 auto;
+      background: #ffffff;
+    }
+
+    .screen.active { display: flex; }
+
+    .onboarding-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px;
+      gap: 20px;
+      overflow-y: auto;
+    }
+
+    h1 { font-size: 24px; font-weight: 700; }
+    p.subtitle { font-size: 15px; color: #52525b; line-height: 1.4; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #3f3f46;
+      text-transform: uppercase;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      font-size: 16px;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 10px;
+      outline: none;
+      background: #fafafa;
+    }
+
+    input[type="text"]:focus {
+      border-color: #18181b;
+      background: #ffffff;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .role-btn {
+      height: 48px;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 10px;
+      background: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .role-btn.selected {
+      border-color: #18181b;
+      background: #18181b;
+      color: #ffffff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 50px;
+      background: #18181b;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      height: 48px;
+      background: #f4f4f5;
+      color: #18181b;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .divider {
+      text-align: center;
+      font-size: 13px;
+      color: #71717a;
+      margin: 4px 0;
+    }
+
+    .app-header {
+      padding: 14px 16px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      border-bottom: 1px solid #e4e4e7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .header-info h2 { font-size: 18px; font-weight: 700; }
+    .header-meta { font-size: 12px; color: #52525b; margin-top: 2px; }
+
+    .badge-code {
+      background: #f4f4f5;
+      border: 1px solid #d4d4d8;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+      font-size: 13px;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    .list-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #71717a;
+      text-transform: uppercase;
+      margin-top: 10px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .clear-checked-btn {
+      background: none;
+      border: none;
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 12px;
+      background: #fafafa;
+      border: 1px solid #e4e4e7;
+      border-radius: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .item-row.checked { background: #f4f4f5; opacity: 0.6; }
+
+    .checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid #71717a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .item-row.checked .checkbox {
+      background: #18181b;
+      border-color: #18181b;
+      color: #ffffff;
+    }
+
+    .item-details { flex: 1; min-width: 0; }
+    .item-name { font-size: 16px; font-weight: 500; word-break: break-word; }
+    .item-row.checked .item-name { text-decoration: line-through; }
+    .item-author { font-size: 12px; color: #71717a; margin-top: 2px; }
+
+    .delete-item {
+      background: none;
+      border: none;
+      color: #a1a1aa;
+      font-size: 18px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .bottom-bar {
+      padding: 10px 12px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      border-top: 1px solid #e4e4e7;
+      background: #ffffff;
+      display: flex;
+      gap: 8px;
+    }
+
+    .bottom-bar input { flex: 1; }
+
+    .btn-add {
+      width: 52px;
+      height: 48px;
+      background: #18181b;
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 24px;
+      font-weight: 500;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #a1a1aa;
+      font-size: 14px;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCHERMATA 1: PROFILO UTENTE -->
+  <div id="screen-profile" class="screen">
+    <div class="onboarding-container">
+      <div>
+        <h1>Chi sei?</h1>
+        <p class="subtitle">Crea il tuo profilo così gli altri sapranno chi ha aggiunto i prodotti nella lista.</p>
+      </div>
+
+      <div>
+        <label for="input-name">Il tuo nome</label>
+        <input type="text" id="input-name" placeholder="Es. Matteo" autocomplete="off">
+      </div>
+
+      <div>
+        <label>Ruolo in famiglia</label>
+        <div class="role-grid" id="role-grid">
+          <button type="button" class="role-btn" data-role="Papà">Papà</button>
+          <button type="button" class="role-btn" data-role="Mamma">Mamma</button>
+          <button type="button" class="role-btn" data-role="Figlio">Figlio</button>
+          <button type="button" class="role-btn" data-role="Figlia">Figlia</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="btn-save-profile">Continua</button>
+    </div>
+  </div>
+
+  <!-- SCHERMATA 2: NUCLEO FAMILIARE -->
+  <div id="screen-family" class="screen">
+    <div class="onboarding-container">
+      <div>
+        <h1>Nucleo Familiare</h1>
+        <p class="subtitle">Crea un nuovo gruppo famiglia oppure inserisci il codice ricevuto da un familiare.</p>
+      </div>
+
+      <div>
+        <label for="input-family-code">Hai già un codice famiglia?</label>
+        <input type="text" id="input-family-code" placeholder="Es. FAM-4821" style="text-transform: uppercase;" autocomplete="off">
+      </div>
+      <button type="button" class="btn-primary" id="btn-join-family">Entra nel nucleo</button>
+
+      <div class="divider">— oppure —</div>
+
+      <button type="button" class="btn-secondary" id="btn-create-family">Crea nuovo nucleo familiare</button>
+    </div>
+  </div>
+
+  <!-- SCHERMATA 3: LISTA DELLA SPESA -->
+  <div id="screen-list" class="screen">
+    <header class="app-header">
+      <div class="header-info">
+        <h2>Lista Spesa</h2>
+        <div class="header-meta">
+          <span id="display-user"></span> • Codice: 
+          <span class="badge-code" id="display-family-code" title="Tocca per copiare"></span>
+        </div>
+      </div>
+      <button type="button" class="btn-icon" id="btn-settings">Esci / Cambia</button>
+    </header>
+
+    <main class="list-container" id="list-container"></main>
+
+    <form class="bottom-bar" id="add-form">
+      <input type="text" id="input-item" placeholder="Aggiungi prodotto (es. Latte)..." autocomplete="off">
+      <button type="submit" class="btn-add">+</button>
+    </form>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAZIONE DATABASE SUPABASE
+    // =========================================================================
+    const SUPABASE_URL = "https://zqzrvtjsndwtiypmwoiv.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpxenJ2dGpzbmR3dGl5cG13b2l2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0Nzk0NjAsImV4cCI6MjExMjA1NTQ2MH0.5tjhv5HTzkGzrqVp5lJBugfEfeVG-_ZvdoiCsfe9Xig";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let state = {
+      userName: localStorage.getItem("spesa_userName") || "",
+      userRole: localStorage.getItem("spesa_userRole") || "",
+      familyCode: localStorage.getItem("spesa_familyCode") || "",
+      items: []
+    };
+
+    const screens = {
+      profile: document.getElementById("screen-profile"),
+      family: document.getElementById("screen-family"),
+      list: document.getElementById("screen-list")
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove("active"));
+      screens[name].classList.add("active");
+    }
+
+    function init() {
+      if (!state.userName || !state.userRole) {
+        showScreen("profile");
+      } else if (!state.familyCode) {
+        showScreen("family");
+      } else {
+        enterShoppingList();
+      }
+    }
+
+    // --- SCHERMATA 1 ---
+    let selectedRole = state.userRole;
+    const roleButtons = document.querySelectorAll(".role-btn");
+    roleButtons.forEach(btn => {
+      if (btn.dataset.role === selectedRole) btn.classList.add("selected");
+      btn.addEventListener("click", () => {
+        roleButtons.forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedRole = btn.dataset.role;
+      });
+    });
+
+    document.getElementById("input-name").value = state.userName;
+
+    document.getElementById("btn-save-profile").addEventListener("click", () => {
+      const nameVal = document.getElementById("input-name").value.trim();
+      if (!nameVal) return alert("Inserisci il tuo nome.");
+      if (!selectedRole) return alert("Seleziona il tuo ruolo in famiglia.");
+
+      state.userName = nameVal;
+      state.userRole = selectedRole;
+      localStorage.setItem("spesa_userName", state.userName);
+      localStorage.setItem("spesa_userRole", state.userRole);
+
+      if (!state.familyCode) showScreen("family");
+      else enterShoppingList();
+    });
+
+    // --- SCHERMATA 2 ---
+    document.getElementById("btn-join-family").addEventListener("click", () => {
+      const code = document.getElementById("input-family-code").value.trim().toUpperCase();
+      if (code.length < 4) return alert("Inserisci un codice famiglia valido.");
+      setFamilyCode(code);
+    });
+
+    document.getElementById("btn-create-family").addEventListener("click", () => {
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      setFamilyCode(`FAM-${randomNum}`);
+    });
+
+    function setFamilyCode(code) {
+      state.familyCode = code;
+      localStorage.setItem("spesa_familyCode", code);
+      enterShoppingList();
+    }
+
+    // --- SCHERMATA 3 ---
+    function enterShoppingList() {
+      document.getElementById("display-user").textContent = `${state.userName} (${state.userRole})`;
+      document.getElementById("display-family-code").textContent = state.familyCode;
+      showScreen("list");
+      renderList();
+      loadItems();
+      subscribeToRealtime();
+    }
+
+    document.getElementById("display-family-code").addEventListener("click", () => {
+      navigator.clipboard?.writeText(state.familyCode);
+      alert(`Codice ${state.familyCode} copiato! Invialo ai tuoi familiari per farli entrare.`);
+    });
+
+    document.getElementById("btn-settings").addEventListener("click", () => {
+      if (confirm("Vuoi modificare il tuo profilo o cambiare codice famiglia?")) {
+        localStorage.removeItem("spesa_familyCode");
+        state.familyCode = "";
+        showScreen("profile");
+      }
+    });
+
+    async function loadItems() {
+      const { data, error } = await supabaseClient
+        .from("shopping_items")
+        .select("*")
+        .eq("family_code", state.familyCode)
+        .order("created_at", { ascending: true });
+      
+      if (error) {
+        alert("Errore connessione database: " + error.message);
+        return;
+      }
+      state.items = data || [];
+      renderList();
+    }
+
+    function subscribeToRealtime() {
+      supabaseClient
+        .channel("spesa-realtime")
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "shopping_items",
+          filter: `family_code=eq.${state.familyCode}`
+        }, () => {
+          loadItems();
+        })
+        .subscribe();
+    }
+
+    // AGGIUNTA PRODOTTO (con aggiornamento immediato a schermo)
+    document.getElementById("add-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("input-item");
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      const newItem = {
+        id: crypto.randomUUID(),
+        family_code: state.familyCode,
+        name: text,
+        added_by: `${state.userName} (${state.userRole})`,
+        checked: false,
+        created_at: new Date().toISOString()
+      };
+
+      state.items.push(newItem);
+      renderList();
+
+      const { error } = await supabaseClient.from("shopping_items").insert([newItem]);
+      if (error) {
+        alert("Errore salvataggio: " + error.message);
+        loadItems();
+      }
+    });
+
+    async function toggleItem(id, currentStatus) {
+      const item = state.items.find(i => i.id === id);
+      if (item) {
+        item.checked = !currentStatus;
+        renderList();
+      }
+      const { error } = await supabaseClient
+        .from("shopping_items")
+        .update({ checked: !currentStatus })
+        .eq("id", id);
+      if (error) loadItems();
+    }
+
+    async function deleteItem(id, event) {
+      event.stopPropagation();
+      state.items = state.items.filter(i => i.id !== id);
+      renderList();
+      const { error } = await supabaseClient.from("shopping_items").delete().eq("id", id);
+      if (error) loadItems();
+    }
+
+    async function clearChecked() {
+      state.items = state.items.filter(i => !i.checked);
+      renderList();
+      const { error } = await supabaseClient
+        .from("shopping_items")
+        .delete()
+        .eq("family_code", state.familyCode)
+        .eq("checked", true);
+      if (error) loadItems();
+    }
+
+    function renderList() {
+      const container = document.getElementById("list-container");
+      container.innerHTML = "";
+
+      const toBuy = state.items.filter(i => !i.checked);
+      const bought = state.items.filter(i => i.checked);
+
+      if (state.items.length === 0) {
+        container.innerHTML = `<div class="empty-state">La lista è vuota.<br>Scrivi qui sotto cosa serve comprare.</div>`;
+        return;
+      }
+
+      if (toBuy.length > 0) {
+        const title = document.createElement("div");
+        title.className = "section-title";
+        title.textContent = `Da prendere (${toBuy.length})`;
+        container.appendChild(title);
+        toBuy.forEach(item => container.appendChild(createItemElement(item)));
+      }
+
+      if (bought.length > 0) {
+        const title = document.createElement("div");
+        title.className = "section-title";
+        title.innerHTML = `<span>Nel carrello (${bought.length})</span>`;
+        
+        const clearBtn = document.createElement("button");
+        clearBtn.className = "clear-checked-btn";
+        clearBtn.textContent = "Svuota presi";
+        clearBtn.onclick = clearChecked;
+        title.appendChild(clearBtn);
+        
+        container.appendChild(title);
+        bought.forEach(item => container.appendChild(createItemElement(item)));
+      }
+    }
+
+    function createItemElement(item) {
+      const row = document.createElement("div");
+      row.className = `item-row ${item.checked ? "checked" : ""}`;
+      row.onclick = () => toggleItem(item.id, item.checked);
+
+      row.innerHTML = `
+        <div class="checkbox">${item.checked ? "✓" : ""}</div>
+        <div class="item-details">
+          <div class="item-name">${escapeHtml(item.name)}</div>
+          <div class="item-author">Aggiunto da ${escapeHtml(item.added_by)}</div>
+        </div>
+        <button type="button" class="delete-item" title="Elimina">✕</button>
+      `;
+
+      row.querySelector(".delete-item").onclick = (e) => deleteItem(item.id, e);
+      return row;
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    init();
+  </script>
+</body>
+</html>
